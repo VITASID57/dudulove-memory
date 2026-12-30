@@ -22,6 +22,7 @@ module.exports = (memoryDB, config) => {
     categoryId: scope.categoryOf(row), memoryId: row.id, code: 'OK', message });
   router.get('/health', handle(async () => ({ schemaVersion: 1, ok: true })));
   router.get('/describe', handle(async req => ({ schemaVersion: 1, sourceId, label: 'DuduLove Memory', capabilities,
+    connectionIdentityId: req.residentPrincipal.residentId || null,
     categories: await scope.categories(memoryDB, req.residentPrincipal, sourceId) })));
   router.get('/identities', handle(async req => ({ schemaVersion: 1, identities: await scope.identities(memoryDB, req.residentPrincipal) })));
   router.post('/identities/validate', handle(async req => {

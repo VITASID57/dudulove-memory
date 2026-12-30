@@ -6,6 +6,8 @@
 
 本地默认地址为 `http://127.0.0.1:8787`。跨设备使用实际部署的 HTTPS 地址。
 
+需要按身份浏览分类、读写资料的客户端可选 [`/v1` 客户端配置](client-api.md)。在「身份与连接 → 查看专属连接」点「复制客户端配置」，将整段 JSON 粘贴到客户端。HTTP API 的连接说明和 MCP 配置在同一页分别展开。
+
 ## HTTP API
 
 请求附带 `Authorization: Bearer <身份口令>`。JSON 请求使用 `Content-Type: application/json`。
@@ -24,7 +26,7 @@
 
 日常记录使用 `board: "pulse"`，长期记忆使用 `"private"`。碎片明确传 `shared: true` 才进入共享区。工作身份可用 `ownerLibrary` 筛选获准查阅的身份；所有请求都以连接口令确定调用者身份。
 
-创建时可传 `requestId`，重试相同请求会返回同一条记录。编辑冲突返回 HTTP 409，应重新读取最新内容后处理。400 表示参数无效，401 表示连接无效，403 表示当前权限不足，404 表示记录不存在。
+创建时可传最多 160 个字符的 `requestId`，重试相同请求会返回同一条记录。编辑冲突返回 HTTP 409，应重新读取最新内容后处理。400 表示参数无效，401 表示连接无效，403 表示当前权限不足，404 表示记录不存在。
 
 运行 [HTTP 示例](../examples/http-agent.mjs)需要环境变量 `MEMORY_API` 与 `MEMORY_TOKEN`：
 
@@ -50,6 +52,8 @@ npm run example:http -- "要查找的话题"
 ```
 
 管理网页可以生成并复制当前身份的配置。仅接受网址的客户端可使用「复制 MCP 专属链接」，链接中含身份口令，应按密码保管。能配置请求头时优先采用 Bearer 方式。具体配置文件位置及字段以客户端支持的格式为准。
+
+每条专属连接固定为一个身份，请勿让多个不同身份共用该连接。读取 `get_briefing` 的结果时，解析文本中的 JSON，使用 `contextText` 作为简报。用户开启自动写回后，`save_memory` 需要 `title`、`content` 和 `board`。日常片段用 `board: "pulse"`、`shared: false`。可附加最多 160 个字符的稳定 `requestId`。调用返回 `isError: true` 时不能视为保存成功。
 
 ## MCP（stdio）
 

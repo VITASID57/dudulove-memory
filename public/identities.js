@@ -1,4 +1,5 @@
 import { $, state, api, escape as h, action, modal, close, toast } from './ui.js';
+import { clientConfig } from './client-config.mjs';
 
 const profiles = value => `<option value="companion" ${value !== 'work' ? 'selected' : ''}>对话 · 偏好与相关经历</option><option value="work" ${value === 'work' ? 'selected' : ''}>工作 · 规则、项目经验与行动结果</option>`;
 
@@ -39,9 +40,27 @@ export function manageIdentity(refresh) {
 
 function showConnection(data) {
   const url = location.origin;
+  const client = JSON.stringify(clientConfig(url, data), null, 2);
   const text = `身份：${data.label}\n固定 ID：${data.residentId}\nHTTP API：${url}/api/v2\nMCP（Streamable HTTP）：${url}/mcp\nAuthorization: Bearer ${data.token}`;
   const config = JSON.stringify({ mcpServers: { memory: { url: `${url}/mcp`, headers: { Authorization: `Bearer ${data.token}` } } } }, null, 2);
-  $('#connection').innerHTML = `<p class="section-note">连接口令用于访问这个身份的资料。请交给可信客户端；跨设备时使用服务的 HTTPS 地址。</p><pre>${h(text)}</pre><button id="copy-connection">复制连接说明</button><button id="copy-mcp-url">复制 MCP 专属链接</button><p class="muted">专属链接适合只能填写网址的客户端，内含身份口令，按密码保管。</p><details><summary>MCP 配置示例</summary><pre>${h(config)}</pre><button id="copy-mcp">复制 MCP 配置</button><p class="muted">适用于接受 mcpServers、url 和 headers 的客户端；其他客户端可单独填写上述地址与口令。</p></details>`;
+  $('#connection').innerHTML = `<p class="section-note">配置含此身份的专属口令，请只粘贴到可信客户端。跨设备连接时，请用服务的 HTTPS 地址打开本页。</p>
+    <div class="actions"><button class="primary" id="copy-client">复制客户端配置</button><span class="muted">适用于支持 /v1 的客户端</span></div>
+    <div role="status" class="muted" id="client-status"></div>
+    <details id="client-details"><summary>查看客户端配置</summary><pre>${h(client)}</pre></details>
+    <details><summary>HTTP API 与连接说明</summary><pre>${h(text)}</pre><button id="copy-connection">复制连接说明</button></details>
+    <details><summary>MCP 专属连接与配置</summary><button id="copy-mcp-url">复制 MCP 专属链接</button>
+    <p class="muted">专属链接适合只能填写网址的客户端，内含身份口令，按密码保管。</p>
+    <pre>${h(config)}</pre><button id="copy-mcp">复制 MCP 配置</button><p class="muted">适用于接受 mcpServers、url 和 headers 的客户端。</p></details>`;
+  $('#connection').scrollIntoView({ block: 'nearest' });
+  action($('#copy-client'), async () => {
+    try {
+      await navigator.clipboard.writeText(client);
+      $('#client-status').textContent = '已复制客户端配置';
+    } catch {
+      $('#client-details').open = true;
+      $('#client-status').textContent = '浏览器未允许复制，请手动复制下方配置。';
+    }
+  });
   action($('#copy-connection'), async () => { await navigator.clipboard.writeText(text); toast('已复制'); });
   action($('#copy-mcp'), async () => { await navigator.clipboard.writeText(config); toast('已复制'); });
   action($('#copy-mcp-url'), async () => { await navigator.clipboard.writeText(`${url}/mcp?token=${encodeURIComponent(data.token)}`); toast('已复制 MCP 专属链接'); });
